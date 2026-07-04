@@ -1,0 +1,6 @@
+{
+  "name": "JEE Command Center",
+  "description": "A premium, production-grade study organizer, revision scheduler, and progress tracker designed specifically for JEE Main and Advanced preparation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

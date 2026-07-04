@@ -1,0 +1,216 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Current and extended Lecture Model
+model Lecture {
+  id                      String    @id @default(uuid())
+  subject                 String    // Physics, Chemistry, Math
+  chapter                 String
+  lectureNumber           Int
+  title                   String
+  estimatedHours          Float     @default(3.0) // Maps to estimatedHours
+  difficulty              String    @default("Medium") // Easy, Medium, Hard
+  status                  String    @default("not_started") // not_started, in_progress, completed
+  lectureDone             Boolean   @default(false)
+  notesDone               Boolean   @default(false)
+  homeworkDone            Boolean   @default(false)
+  dppDone                 Boolean   @default(false)
+  revisionLevel           Int       @default(0)
+  lastRevision            String?   // YYYY-MM-DD ISO string
+  nextRevision            String?   // YYYY-MM-DD ISO string
+  priority                Float     @default(1.0)
+  createdAt               DateTime  @default(now())
+
+  // New features matching Athena JEE Specification
+  duration                Float     @default(3.0)
+  estimatedCompletionHours Float     @default(3.0)
+  lectureCompleted        Boolean   @default(false)
+  notesCompleted          Boolean   @default(false)
+  homeworkCompleted       Boolean   @default(false)
+  dppCompleted            Boolean   @default(false)
+  completionDate          String?   // YYYY-MM-DD
+  healthScore             Float     @default(100.0)
+  mistakeCount            Int       @default(0)
+  confidenceScore         Int       @default(5) // 1 to 5 scale
+  userNotes               String    @default("")
+}
+
+// Normalized Subject Model
+model Subject {
+  id                String @id @default(uuid())
+  name              String @unique // Physics, Chemistry, Mathematics
+  totalLectures     Int    @default(0)
+  completedLectures Int    @default(0)
+}
+
+// Normalized Chapter Model
+model Chapter {
+  id                String @id @default(uuid())
+  subjectId         String
+  name              String
+  order             Int    @default(0)
+  totalLectures     Int    @default(0)
+  completedLectures Int    @default(0)
+}
+
+// Normalized LecturePackage Model
+model LecturePackage {
+  id               String  @id @default(uuid())
+  lectureId        String  @unique
+  status           String  @default("not_started")
+  lectureCompleted Boolean @default(false)
+  notesCompleted   Boolean @default(false)
+  homeworkCompleted Boolean @default(false)
+  dppCompleted     Boolean @default(false)
+}
+
+// Normalized Revision Model
+model Revision {
+  id            String  @id @default(uuid())
+  lectureId     String
+  date          String  // YYYY-MM-DD
+  revisionLevel Int     @default(0)
+  status        String  @default("pending") // pending, completed, rescheduled
+  notes         String  @default("")
+}
+
+// Existing and Extended Test Model
+model Test {
+  id        String   @id @default(uuid())
+  title     String   // e.g. "JRTS-1 Physics Mechanics"
+  date      String   // YYYY-MM-DD
+  syllabus  String   // Details about chapters covered
+  duration  Float    @default(3.0) // hours
+  completed Boolean  @default(false)
+  score     Float?   // Optional percentage or absolute score
+}
+
+// Existing PracticeSession Model
+model PracticeSession {
+  id             String @id @default(uuid())
+  date           String // YYYY-MM-DD
+  subject        String // Physics, Chemistry, Math
+  chapter        String
+  questionsCount Int
+  durationMinutes Int
+  notes          String @default("")
+}
+
+// Normalized PracticeLog Model
+model PracticeLog {
+  id              String @id @default(uuid())
+  date            String // YYYY-MM-DD
+  subject         String
+  chapter         String
+  questionsCount  Int
+  durationMinutes Int
+  notes           String @default("")
+}
+
+// Existing DailyLog Model
+model DailyLog {
+  date               String    @id // YYYY-MM-DD
+  availableHours     Float     @default(8.0)
+  planGenerated      Boolean   @default(false)
+  planItemsJson      String    @default("[]")
+  completedItemsJson String    @default("[]")
+  hoursStudied       Float     @default(0.0)
+  skipped            Boolean   @default(false)
+}
+
+// Normalized DailyPlan Model
+model DailyPlan {
+  id                 String  @id @default(uuid())
+  date               String  @unique // YYYY-MM-DD
+  availableHours     Float   @default(8.0)
+  planGenerated      Boolean @default(false)
+  planItemsJson      String  @default("[]")
+  completedItemsJson String  @default("[]")
+  hoursStudied       Float   @default(0.0)
+  skipped            Boolean @default(false)
+}
+
+// System Settings Model
+model Settings {
+  id                     String @id @default("default")
+  defaultLectureDuration Float  @default(3.0)
+  revisionIntervals      String @default("1,4,10,21,45,90") // 1 day, 4 days, 10 days, etc.
+  dailyTargetHours       Float  @default(8.0)
+  countdownDate          String @default("2027-01-15") // Date of JEE Main 2027
+  streakCount            Int    @default(0)
+  lastActiveDate         String @default("") // YYYY-MM-DD
+  
+  // Intelligence Settings
+  energyDeepWorkHours    String @default("Morning") // Morning, Afternoon, Night
+  healthWeightRetention  Float  @default(0.4)
+  healthWeightConfidence Float  @default(0.4)
+  healthWeightMistakes   Float  @default(0.2)
+  subjectDurationsJson   String @default("{\"Physics\":3.0,\"Chemistry\":3.0,\"Mathematics\":3.0}")
+}
+
+// Chapter Dependency / Prerequisite Graph
+model ChapterDependency {
+  id               String @id @default(uuid())
+  subject          String // Physics, Chemistry, Mathematics
+  chapterName      String
+  prerequisiteName String
+}
+
+// Error Intelligence Mistake Model
+model Mistake {
+  id             String   @id @default(uuid())
+  subject        String
+  chapter        String
+  lectureId      String?
+  concept        String
+  formula        String   @default("")
+  mistakeType    String   // Conceptual, Calculation, Reading, Memory, Guess
+  questionSource String   // DPP, PYQ, Test, Custom
+  timesRepeated  Int      @default(1)
+  lastSeen       String   // YYYY-MM-DD
+  createdAt      DateTime @default(now())
+}
+
+// Normalized Analytics Model
+model Analytics {
+  id             String @id @default(uuid())
+  date           String @unique // YYYY-MM-DD
+  completedCount Int    @default(0)
+  studiedHours   Float  @default(0.0)
+  efficiencyScore Float  @default(100.0)
+}
+
+// Normalized ErrorLog Model
+model ErrorLog {
+  id         String   @id @default(uuid())
+  timestamp  DateTime @default(now())
+  endpoint   String
+  message    String
+  stackTrace String   @default("")
+}
+
+// Normalized StudySession Model
+model StudySession {
+  id              String   @id @default(uuid())
+  lectureId       String
+  type            String   // lecture, revision, practice
+  startTime       String   // ISO string or timestamp
+  endTime         String   // ISO string or timestamp
+  durationMinutes Int      @default(0)
+}
+
+// Athena Weekly Snapshot Model
+model Snapshot {
+  id         String   @id @default(uuid())
+  name       String   // e.g. "Weekly Snapshot - Week 27"
+  date       String   // YYYY-MM-DD
+  dataJson   String   // The entire state serialized
+  createdAt  DateTime @default(now())
+}
+
